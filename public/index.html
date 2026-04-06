@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>页面截图工具</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0C0C0E;
+      --surface:  #141417;
+      --border:   #2A2A30;
+      --text:     #E8E4DC;
+      --muted:    #6B6880;
+      --accent:   #F0C040;
+      --accent-d: #C99D28;
+      --danger:   #E05A5A;
+      --radius:   6px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', 'Noto Serif SC', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* ─── grain overlay ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.6;
+    }
+
+    /* ─── layout ─── */
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    /* ─── header ─── */
+    header {
+      padding: 52px 0 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 480px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+    }
+
+    .eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: 'Noto Serif SC', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #F5F0E8 30%, #9A9280);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.02em;
+    }
+
+    /* ─── main content ─── */
+    main {
+      max-width: 640px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 48px 20px 64px;
+    }
+
+    /* ─── card ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      position: relative;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: -1px; left: 40px; right: 40px; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent) 40%, var(--accent-d) 60%, transparent);
+      opacity: 0.6;
+    }
+
+    /* ─── label ─── */
+    label.field-label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* ─── url input ─── */
+    .url-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .url-input {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .url-input::placeholder { color: var(--muted); }
+    .url-input:focus { border-color: var(--accent); }
+
+    /* ─── width toggles ─── */
+    .width-group {
+      margin-bottom: 28px;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-align: center;
+      line-height: 1.3;
+    }
+
+    .toggle-btn span {
+      display: block;
+      font-size: 10px;
+      opacity: 0.6;
+      margin-top: 2px;
+    }
+
+    .toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .toggle-btn.active {
+      background: rgba(240, 192, 64, 0.08);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ─── shoot button ─── */
+    .shoot-btn {
+      width: 100%;
+      background: var(--accent);
+      border: none;
+      border-radius: var(--radius);
+      color: #0C0C0E;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .shoot-btn:hover:not(:disabled) {
+      background: #F5CE60;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(240, 192, 64, 0.2);
+    }
+
+    .shoot-btn:active:not(:disabled) { transform: translateY(0); }
+
+    .shoot-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ─── spinner ─── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid rgba(0,0,0,0.2);
+      border-top-color: #0C0C0E;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── error ─── */
+    .error-box {
+      margin-top: 20px;
+      background: rgba(224, 90, 90, 0.08);
+      border: 1px solid rgba(224, 90, 90, 0.3);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--danger);
+      font-family: 'DM Mono', monospace;
+      display: none;
+    }
+
+    /* ─── result section ─── */
+    .result {
+      margin-top: 32px;
+      display: none;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .result-meta {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .result-meta strong {
+      color: var(--text);
+    }
+
+    .dl-btn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      color: var(--accent);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 18px;
+      cursor: pointer;
+      transition: all 0.18s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dl-btn:hover {
+      background: rgba(240, 192, 64, 0.1);
+    }
+
+    .preview-wrap {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      max-height: 520px;
+      overflow-y: auto;
+      background: #fff;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .preview-wrap img {
+      display: block;
+      width: 100%;
+    }
+
+    /* ─── divider ─── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 28px 0;
+    }
+
+    /* ─── footer ─── */
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <p class="eyebrow">Full-Page Screenshot Tool</p>
+    <h1>页面截图工具</h1>
+    <p class="subtitle">输入任意网址，生成完整的页面长截图</p>
+  </header>
+
+  <main>
+    <div class="card">
+
+      <!-- URL input -->
+      <label class="field-label" for="url-input">目标网址</label>
+      <div class="url-row">
+        <input
+          id="url-input"
+          class="url-input"
+          type="url"
+          placeholder="https://example.com"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+
+      <!-- Width selector -->
+      <div class="width-group">
+        <label class="field-label">视口宽度</label>
+        <div class="toggle-row">
+          <button class="toggle-btn" data-width="375">
+            手机<span>375px</span>
+          </button>
+          <button class="toggle-btn" data-width="768">
+            平板<span>768px</span>
+          </button>
+          <button class="toggle-btn active" data-width="1440">
+            电脑<span>1440px</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Action button -->
+      <button class="shoot-btn" id="shoot-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        开始截图
+      </button>
+
+      <!-- Error -->
+      <div class="error-box" id="error-box"></div>
+
+      <!-- Result -->
+      <div class="result" id="result">
+        <div class="divider"></div>
+        <div class="result-header">
+          <div class="result-meta" id="result-meta"></div>
+          <a class="dl-btn" id="dl-btn" download="screenshot.png">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            下载截图
+          </a>
+        </div>
+        <div class="preview-wrap">
+          <img id="preview-img" src="" alt="页面截图预览" />
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>Powered by Puppeteer · 全页面截图 · 无需登录</footer>
+
+</div>
+
+<script>
+  let selectedWidth = 1440;
+
+  // Width toggle
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedWidth = Number(btn.dataset.width);
+    });
+  });
+
+  // Screenshot
+  const shootBtn = document.getElementById('shoot-btn');
+  const urlInput = document.getElementById('url-input');
+  const errorBox = document.getElementById('error-box');
+  const resultEl = document.getElementById('result');
+  const previewImg = document.getElementById('preview-img');
+  const resultMeta = document.getElementById('result-meta');
+  const dlBtn = document.getElementById('dl-btn');
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = 'block';
+    resultEl.style.display = 'none';
+  }
+
+  function hideError() {
+    errorBox.style.display = 'none';
+  }
+
+  shootBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    if (!url) { showError('请输入网址'); return; }
+    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+      showError('URL 必须以 http:// 或 https:// 开头');
+      return;
+    }
+
+    hideError();
+    shootBtn.disabled = true;
+    shootBtn.innerHTML = '<div class="spinner"></div> 截图中，请稍候…';
+
+    try {
+      const res = await fetch('/screenshot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, width: selectedWidth }),
+      });
+
+      const data = await res.json();
+
+      if (!data.success) {
+        showError(data.error || '截图失败，请重试');
+        return;
+      }
+
+      const dataUrl = `data:image/png;base64,${data.image}`;
+      previewImg.src = dataUrl;
+      dlBtn.href = dataUrl;
+      dlBtn.download = `screenshot-${Date.now()}.png`;
+
+      resultMeta.innerHTML = `
+        <strong>${data.width} × ${data.height}</strong> px &nbsp;·&nbsp;
+        约 <strong>${data.size}</strong> KB
+      `;
+
+      resultEl.style.display = 'block';
+      resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    } catch (err) {
+      showError('网络错误，请检查服务是否正在运行');
+    } finally {
+      shootBtn.disabled = false;
+      shootBtn.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        开始截图`;
+    }
+  });
+
+  // Allow Enter key
+  urlInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') shootBtn.click();
+  });
+</script>
+</body>
+</html>
