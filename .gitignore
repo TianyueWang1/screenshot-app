@@ -3,3 +3,4 @@ node_modules/
 *.log
 .DS_Store
 .claude/
+启动截图工具.command
